@@ -1,0 +1,97 @@
+﻿{% extends "base.html" %}
+{% block title %}Results — Smart Student Performance System{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h2>Prediction Results &amp; Intervention Log</h2>
+        <p>Filter by risk level, search students, or export predicted CSV records</p>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <a href="/upload" class="btn-link" style="width:auto; padding:8px 14px; margin:0; font-size:13px;">+ Upload More</a>
+        {% if has_bulk_download %}
+        <a href="/download-predictions" class="btn-link btn-green" style="width:auto; padding:8px 14px; margin:0; font-size:13px;">Download CSV</a>
+        {% endif %}
+        <form method="POST" action="/clear-history" style="margin:0;">
+            <button type="submit" class="btn-reset">Reset Session</button>
+        </form>
+    </div>
+</div>
+
+<section class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Total Predicted</div>
+        <div class="kpi-value">{{ stats.total }}</div>
+    </div>
+    <div class="kpi-card low">
+        <div class="kpi-label">Low Risk</div>
+        <div class="kpi-value">{{ stats.low }}</div>
+    </div>
+    <div class="kpi-card medium">
+        <div class="kpi-label">Medium Risk</div>
+        <div class="kpi-value">{{ stats.medium }}</div>
+    </div>
+    <div class="kpi-card high">
+        <div class="kpi-label">High Risk</div>
+        <div class="kpi-value">{{ stats.high }}</div>
+    </div>
+</section>
+
+<section class="card">
+    <div class="toolbar">
+        <div class="filter-group">
+            {% for lvl in ['All', 'High Risk', 'Medium Risk', 'Low Risk'] %}
+            <a href="/results?risk={{ lvl | urlencode }}&q={{ search_query | urlencode }}"
+               class="filter-chip {% if risk_filter == lvl %}active{% endif %}">{{ lvl }}</a>
+            {% endfor %}
+        </div>
+        <form method="GET" action="/results" style="margin:0; display:flex; gap:8px;">
+            <input type="hidden" name="risk" value="{{ risk_filter }}">
+            <input type="text" name="q" value="{{ search_query }}" placeholder="Search student or model..." class="search-box">
+        </form>
+    </div>
+
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+            <tr>
+                <th>Student</th>
+                <th>Attendance</th>
+                <th>Assignments</th>
+                <th>Prev. Record</th>
+                <th>Risk Index</th>
+                <th>Risk Level</th>
+                <th>Confidence</th>
+                <th>Model</th>
+                <th>Recommended Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for r in records %}
+            <tr>
+                <td><strong>{{ r.Student }}</strong></td>
+                <td>{{ r.Attendance }}%</td>
+                <td>{{ r.Assignments }}</td>
+                <td>{{ r.Previous_Scores }}</td>
+                <td>{{ r.Risk_Index }}</td>
+                <td>
+                    {% if r.Risk_Level == 'Low Risk' %}<span class="badge badge-low">Low Risk</span>
+                    {% elif r.Risk_Level == 'Medium Risk' %}<span class="badge badge-medium">Medium Risk</span>
+                    {% else %}<span class="badge badge-high">High Risk</span>{% endif %}
+                </td>
+                <td>{{ r.Confidence }}</td>
+                <td>{{ r.Model }}</td>
+                <td style="max-width:260px;">{{ r.Advice }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="9" style="text-align:center; color:#64748b; padding:24px;">
+                    No prediction results yet. Go to the <a href="/upload">Upload &amp; Predict</a> page to add students.
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

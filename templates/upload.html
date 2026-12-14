@@ -1,0 +1,98 @@
+﻿{% extends "base.html" %}
+{% block title %}Upload & Predict — Smart Student Performance System{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h2>Upload Student Details</h2>
+        <p>Evaluate a single student or upload a CSV file for an entire class</p>
+    </div>
+    <div>
+        <a href="/results" class="btn-link btn-outline" style="width:auto; padding:10px 18px; margin:0;">View Results Page &rarr;</a>
+    </div>
+</div>
+
+{% if error_msg %}
+<div class="alert alert-error">{{ error_msg }}</div>
+{% endif %}
+{% if info_msg %}
+<div class="alert alert-info">{{ info_msg }}</div>
+{% endif %}
+
+<section class="two-col">
+    <div class="card">
+        <h3>Individual Student Form</h3>
+        <form method="POST" action="/predict-single">
+            <div class="form-group">
+                <label for="model_key_single">Classifier Model</label>
+                <select id="model_key_single" name="model_key">
+                    {% for m in model_comparison %}
+                    <option value="{{ m.key }}" {% if m.key == selected_model %}selected{% endif %}>
+                        {{ m.name }} (Acc: {{ m.accuracy }}% | F1: {{ m.f1 }}%)
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="student_name">Student Name / Roll Number</label>
+                <input type="text" id="student_name" name="student_name" value="{{ form_data.get('student_name', '') }}" placeholder="e.g., Arshad">
+            </div>
+            <div class="grid-3">
+                <div class="form-group">
+                    <label for="attendance">Attendance (%)</label>
+                    <input type="number" id="attendance" name="attendance" min="0" max="100" step="any" value="{{ form_data.get('attendance', '') }}" placeholder="0–100" required>
+                </div>
+                <div class="form-group">
+                    <label for="assignments">Assignments</label>
+                    <input type="number" id="assignments" name="assignments" min="0" max="100" step="any" value="{{ form_data.get('assignments', '') }}" placeholder="0–100" required>
+                </div>
+                <div class="form-group">
+                    <label for="previous_scores">Previous Record</label>
+                    <input type="number" id="previous_scores" name="previous_scores" min="0" max="100" step="any" value="{{ form_data.get('previous_scores', '') }}" placeholder="0–100" required>
+                </div>
+            </div>
+            <button type="submit">Predict Single Student</button>
+        </form>
+
+        {% if single_result %}
+        <div class="single-banner">
+            <div>
+                <strong>{{ single_result.Student }}</strong> &rarr;
+                {% if single_result.Risk_Level == 'Low Risk' %}<span class="badge badge-low">Low Risk</span>
+                {% elif single_result.Risk_Level == 'Medium Risk' %}<span class="badge badge-medium">Medium Risk</span>
+                {% else %}<span class="badge badge-high">High Risk</span>{% endif %}
+                <span class="hint"> &bull; Risk Index: <strong>{{ single_result.Risk_Index }}</strong> &bull; Confidence: {{ single_result.Confidence }} &bull; {{ single_result.Model }}</span>
+            </div>
+            <div class="advice-text"><strong>Action Plan:</strong> {{ single_result.Advice }}</div>
+            <div style="margin-top:10px;"><a href="/results">Open Results Page to see full table &rarr;</a></div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h3>Bulk Upload (All Students CSV)</h3>
+        <form method="POST" action="/predict-bulk" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="model_key_bulk">Classifier Model</label>
+                <select id="model_key_bulk" name="model_key">
+                    {% for m in model_comparison %}
+                    <option value="{{ m.key }}" {% if m.key == selected_model %}selected{% endif %}>
+                        {{ m.name }} (Acc: {{ m.accuracy }}% | F1: {{ m.f1 }}%)
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="csv_file">Select CSV File</label>
+                <input type="file" id="csv_file" name="csv_file" accept=".csv" required>
+            </div>
+            <p class="hint">Required columns: <code>Attendance</code>, <code>Assignments</code>, <code>Previous_Scores</code> (optional: <code>Student_Name</code>). Submitting opens the Results page automatically.</p>
+            <button type="submit">Upload &amp; Predict All Students</button>
+        </form>
+        <a href="/download-sample-csv" class="btn-link btn-outline">Download Sample CSV Template</a>
+        {% if has_bulk_download %}
+        <a href="/download-predictions" class="btn-link btn-green">Download Last Predicted CSV</a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

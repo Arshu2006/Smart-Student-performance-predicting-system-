@@ -1,0 +1,455 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Student Performance &amp; Risk Analytics</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #eef2f6;
+            --surface: #ffffff;
+            --ink: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --primary: #1d4ed8;
+            --primary-dark: #1e3a8a;
+            --low: #15803d;
+            --low-bg: #dcfce7;
+            --med: #a16207;
+            --med-bg: #fef9c3;
+            --high: #b91c1c;
+            --high-bg: #fee2e2;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            margin: 0;
+            padding: 0;
+        }
+        .topbar {
+            background: linear-gradient(120deg, #0f172a, #1e293b);
+            color: #ffffff;
+            padding: 20px 28px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
+        }
+        .topbar-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+        .topbar h1 { margin: 0; font-size: 22px; letter-spacing: -0.2px; }
+        .topbar p { margin: 4px 0 0; font-size: 13px; color: #cbd5e1; }
+        .pill-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .top-pill {
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .btn-reset {
+            background: #ef4444;
+            color: #fff;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-reset:hover { background: #dc2626; }
+
+        .container { max-width: 1280px; margin: 24px auto; padding: 0 24px 36px; }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+        .kpi-card {
+            background: var(--surface);
+            border-radius: 14px;
+            padding: 18px 20px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+            border-top: 4px solid var(--primary);
+        }
+        .kpi-card.low { border-top-color: var(--low); }
+        .kpi-card.medium { border-top-color: #eab308; }
+        .kpi-card.high { border-top-color: #dc2626; }
+        .kpi-card.idx { border-top-color: #7c3aed; }
+        .kpi-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-weight: 700; }
+        .kpi-value { font-size: 28px; font-weight: 800; margin-top: 6px; }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            gap: 20px;
+            margin-bottom: 22px;
+        }
+        .card {
+            background: var(--surface);
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+            border: 1px solid var(--border);
+        }
+        .card h2 {
+            margin: 0 0 14px;
+            font-size: 17px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .form-group { margin-bottom: 12px; }
+        label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 5px; }
+        input[type="text"], input[type="number"], input[type="file"], select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            font-size: 14px;
+            background: #f8fafc;
+        }
+        input:focus, select:focus { outline: none; border-color: var(--primary); background: #fff; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        @media (max-width: 600px) { .grid-3 { grid-template-columns: 1fr; } }
+
+        button, .btn-link {
+            display: inline-block;
+            width: 100%;
+            padding: 11px 14px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+            margin-top: 6px;
+        }
+        button:hover, .btn-link:hover { background: var(--primary-dark); }
+        .btn-green { background: #16a34a; margin-top: 10px; }
+        .btn-green:hover { background: #15803d; }
+        .btn-outline {
+            background: #f1f5f9;
+            color: #1e293b;
+            border: 1px solid #cbd5e1;
+            margin-top: 8px;
+            font-size: 13px;
+            padding: 8px 12px;
+        }
+        .btn-outline:hover { background: #e2e8f0; }
+
+        .alert { padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; font-weight: 600; font-size: 14px; }
+        .alert-error { background: var(--high-bg); color: var(--high); border: 1px solid #fca5a5; }
+        .alert-info { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+
+        .single-banner {
+            margin-top: 14px;
+            padding: 14px;
+            border-radius: 10px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            font-size: 14px;
+        }
+        .single-banner .advice-text { margin-top: 6px; color: #334155; font-size: 13px; }
+
+        .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; display: inline-block; }
+        .badge-low { background: var(--low-bg); color: var(--low); }
+        .badge-medium { background: var(--med-bg); color: var(--med); }
+        .badge-high { background: var(--high-bg); color: var(--high); }
+        .badge-best { background: #dbeafe; color: #1e40af; }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .filter-group { display: flex; gap: 6px; flex-wrap: wrap; }
+        .filter-chip {
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+        .filter-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .search-box { max-width: 240px; padding: 7px 11px !important; font-size: 13px !important; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { background: #f8fafc; color: #475569; font-weight: 700; }
+        .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    </style>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+        <div>
+            <h1>Smart Student Performance &amp; Risk Analytics</h1>
+            <p>Early Intervention Dashboard &bull; Features: Attendance, Assignments, Previous Academic Records</p>
+        </div>
+        <div class="pill-row">
+            <span class="top-pill">5 ML Models Compared</span>
+            <span class="top-pill">Individual + Bulk CSV</span>
+            <form method="POST" action="/clear-history" style="margin:0;">
+                <button type="submit" class="btn-reset">Reset Session</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    {% if error_msg %}
+    <div class="alert alert-error">{{ error_msg }}</div>
+    {% endif %}
+    {% if info_msg %}
+    <div class="alert alert-info">{{ info_msg }}</div>
+    {% endif %}
+
+    <section class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Evaluated Students</div>
+            <div class="kpi-value">{{ stats.total }}</div>
+        </div>
+        <div class="kpi-card low">
+            <div class="kpi-label">Low Risk</div>
+            <div class="kpi-value">{{ stats.low }}</div>
+        </div>
+        <div class="kpi-card medium">
+            <div class="kpi-label">Medium Risk</div>
+            <div class="kpi-value">{{ stats.medium }}</div>
+        </div>
+        <div class="kpi-card high">
+            <div class="kpi-label">High Risk</div>
+            <div class="kpi-value">{{ stats.high }}</div>
+        </div>
+        <div class="kpi-card idx">
+            <div class="kpi-label">Avg Risk Index</div>
+            <div class="kpi-value">{{ stats.avg_risk }}</div>
+        </div>
+    </section>
+
+    <section class="two-col">
+        <div class="card">
+            <h2>Individual Student Evaluation</h2>
+            <form method="POST" action="/predict-single">
+                <div class="form-group">
+                    <label for="model_key_single">Classifier Model</label>
+                    <select id="model_key_single" name="model_key">
+                        {% for m in model_comparison %}
+                        <option value="{{ m.key }}" {% if m.key == selected_model %}selected{% endif %}>
+                            {{ m.name }} (Acc: {{ m.accuracy }}% | F1: {{ m.f1 }}%)
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="student_name">Student Name / Roll Number</label>
+                    <input type="text" id="student_name" name="student_name" value="{{ form_data.get('student_name', '') }}" placeholder="e.g., Arshad">
+                </div>
+                <div class="grid-3">
+                    <div class="form-group">
+                        <label for="attendance">Attendance (%)</label>
+                        <input type="number" id="attendance" name="attendance" min="0" max="100" step="any" value="{{ form_data.get('attendance', '') }}" placeholder="0–100" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="assignments">Assignments</label>
+                        <input type="number" id="assignments" name="assignments" min="0" max="100" step="any" value="{{ form_data.get('assignments', '') }}" placeholder="0–100" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="previous_scores">Previous Record</label>
+                        <input type="number" id="previous_scores" name="previous_scores" min="0" max="100" step="any" value="{{ form_data.get('previous_scores', '') }}" placeholder="0–100" required>
+                    </div>
+                </div>
+                <button type="submit">Run Individual Prediction</button>
+            </form>
+
+            {% if single_result %}
+            <div class="single-banner">
+                <div>
+                    <strong>{{ single_result.Student }}</strong> &rarr;
+                    {% if single_result.Risk_Level == 'Low Risk' %}<span class="badge badge-low">Low Risk</span>
+                    {% elif single_result.Risk_Level == 'Medium Risk' %}<span class="badge badge-medium">Medium Risk</span>
+                    {% else %}<span class="badge badge-high">High Risk</span>{% endif %}
+                    <span class="hint"> &bull; Risk Index: <strong>{{ single_result.Risk_Index }}</strong> &bull; Confidence: {{ single_result.Confidence }} &bull; {{ single_result.Model }}</span>
+                </div>
+                <div class="advice-text"><strong>Action Plan:</strong> {{ single_result.Advice }}</div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2>Bulk Cohort Upload (All Students CSV)</h2>
+            <form method="POST" action="/predict-bulk" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="model_key_bulk">Classifier Model</label>
+                    <select id="model_key_bulk" name="model_key">
+                        {% for m in model_comparison %}
+                        <option value="{{ m.key }}" {% if m.key == selected_model %}selected{% endif %}>
+                            {{ m.name }} (Acc: {{ m.accuracy }}% | F1: {{ m.f1 }}%)
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="csv_file">Select CSV File</label>
+                    <input type="file" id="csv_file" name="csv_file" accept=".csv" required>
+                </div>
+                <p class="hint">Required columns: <code>Attendance</code>, <code>Assignments</code>, <code>Previous_Scores</code> (optional: <code>Student_Name</code>).</p>
+                <button type="submit">Predict Entire Class</button>
+            </form>
+            <a href="/download-sample-csv" class="btn-link btn-outline">Download Sample CSV Template</a>
+            {% if has_bulk_download %}
+            <a href="/download-predictions" class="btn-link btn-green">Download Predicted Results CSV</a>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="two-col">
+        <div class="card">
+            <h2>Risk Cohort Breakdown</h2>
+            <canvas id="riskChart" height="175"></canvas>
+        </div>
+        <div class="card">
+            <h2>Multi-Model Benchmark (Accuracy vs Weighted F1)</h2>
+            <canvas id="modelChart" height="175"></canvas>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Model Comparison Summary</h2>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                <tr><th>Rank</th><th>Model</th><th>Test Accuracy</th><th>Weighted F1-Score</th><th>Best Use Case</th></tr>
+                </thead>
+                <tbody>
+                {% for m in model_comparison %}
+                <tr>
+                    <td>#{{ loop.index }}</td>
+                    <td><strong>{{ m.name }}</strong> {% if loop.first %}<span class="badge badge-best">Top Accuracy</span>{% endif %}</td>
+                    <td>{{ m.accuracy }}%</td>
+                    <td>{{ m.f1 }}%</td>
+                    <td class="hint" style="margin:0;">
+                        {% if m.key == 'random_forest' %}Balanced ensemble for noisy student records
+                        {% elif m.key == 'gradient_boosting' %}Sequential error correction on tabular features
+                        {% elif m.key == 'decision_tree' %}Clear rule-based explanations for faculty
+                        {% elif m.key == 'svm' %}Smooth non-linear boundary separation
+                        {% else %}Fast linear baseline for quick sanity checks{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="toolbar">
+            <h2 style="margin:0;">Student Risk Predictions &amp; Intervention Log</h2>
+            <div class="filter-group">
+                {% for lvl in ['All', 'High Risk', 'Medium Risk', 'Low Risk'] %}
+                <a href="/?risk={{ lvl | urlencode }}&q={{ search_query | urlencode }}"
+                   class="filter-chip {% if risk_filter == lvl %}active{% endif %}">{{ lvl }}</a>
+                {% endfor %}
+            </div>
+            <form method="GET" action="/" style="margin:0; display:flex; gap:8px;">
+                <input type="hidden" name="risk" value="{{ risk_filter }}">
+                <input type="text" name="q" value="{{ search_query }}" placeholder="Search student or model..." class="search-box">
+            </form>
+        </div>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Attendance</th>
+                    <th>Assignments</th>
+                    <th>Prev. Record</th>
+                    <th>Risk Index</th>
+                    <th>Risk Level</th>
+                    <th>Confidence</th>
+                    <th>Model</th>
+                    <th>Recommended Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for r in records %}
+                <tr>
+                    <td><strong>{{ r.Student }}</strong></td>
+                    <td>{{ r.Attendance }}%</td>
+                    <td>{{ r.Assignments }}</td>
+                    <td>{{ r.Previous_Scores }}</td>
+                    <td>{{ r.Risk_Index }}</td>
+                    <td>
+                        {% if r.Risk_Level == 'Low Risk' %}<span class="badge badge-low">Low Risk</span>
+                        {% elif r.Risk_Level == 'Medium Risk' %}<span class="badge badge-medium">Medium Risk</span>
+                        {% else %}<span class="badge badge-high">High Risk</span>{% endif %}
+                    </td>
+                    <td>{{ r.Confidence }}</td>
+                    <td>{{ r.Model }}</td>
+                    <td style="max-width:260px;">{{ r.Advice }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" style="text-align:center; color:#64748b; padding:22px;">
+                        No matching student predictions yet. Run an individual prediction or upload a CSV file above.
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<script>
+    new Chart(document.getElementById('riskChart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+            datasets: [{
+                data: [{{ stats.low }}, {{ stats.medium }}, {{ stats.high }}],
+                backgroundColor: ['#16a34a', '#eab308', '#dc2626'],
+                borderWidth: 2,
+                borderColor: '#ffffff'
+            }]
+        },
+        options: { cutout: '62%' }
+    });
+
+    const compData = {{ model_comparison | tojson }};
+    new Chart(document.getElementById('modelChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: compData.map(m => m.name),
+            datasets: [
+                { label: 'Test Accuracy (%)', data: compData.map(m => m.accuracy), backgroundColor: '#1d4ed8', borderRadius: 6 },
+                { label: 'Weighted F1 (%)', data: compData.map(m => m.f1), backgroundColor: '#16a34a', borderRadius: 6 }
+            ]
+        },
+        options: {
+            scales: { y: { beginAtZero: true, max: 100 } }
+        }
+    });
+</script>
+</body>
+</html>

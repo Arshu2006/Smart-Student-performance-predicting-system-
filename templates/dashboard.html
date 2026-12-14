@@ -1,0 +1,114 @@
+﻿{% extends "base.html" %}
+{% block title %}Dashboard — Smart Student Performance System{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h2>Performance Overview &amp; Model Comparison</h2>
+        <p>Cohort risk metrics and benchmark accuracy across 5 trained models</p>
+    </div>
+    <div>
+        <a href="/upload" class="btn-link" style="width:auto; padding:9px 16px; margin:0;">Predict / Upload CSV &rarr;</a>
+    </div>
+</div>
+
+<section class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Evaluated Students</div>
+        <div class="kpi-value">{{ stats.total }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Low Risk</div>
+        <div class="kpi-value" style="color:#4ade80;">{{ stats.low }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Medium Risk</div>
+        <div class="kpi-value" style="color:#facc15;">{{ stats.medium }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">High Risk</div>
+        <div class="kpi-value" style="color:#f87171;">{{ stats.high }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Avg Risk Index</div>
+        <div class="kpi-value" style="color:#c084fc;">{{ stats.avg_risk }}</div>
+    </div>
+</section>
+
+<section class="two-col">
+    <div class="card">
+        <h3>Risk Category Distribution</h3>
+        <canvas id="riskChart" height="175"></canvas>
+    </div>
+    <div class="card">
+        <h3>5-Model Benchmark (Accuracy vs Weighted F1)</h3>
+        <canvas id="modelChart" height="175"></canvas>
+    </div>
+</section>
+
+<section class="card">
+    <h3>Model Comparison Table</h3>
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+            <tr><th>Rank</th><th>Model</th><th>Test Accuracy</th><th>Weighted F1</th><th>Notes</th></tr>
+            </thead>
+            <tbody>
+            {% for m in model_comparison %}
+            <tr>
+                <td>#{{ loop.index }}</td>
+                <td><strong>{{ m.name }}</strong> {% if loop.first %}<span class="badge badge-best">Top</span>{% endif %}</td>
+                <td>{{ m.accuracy }}%</td>
+                <td>{{ m.f1 }}%</td>
+                <td class="hint" style="margin:0;">
+                    {% if m.key == 'random_forest' %}Ensemble of decision trees for robust classification
+                    {% elif m.key == 'gradient_boosting' %}Boosted trees for non-linear tabular patterns
+                    {% elif m.key == 'decision_tree' %}Interpretable rule-based splits
+                    {% elif m.key == 'svm' %}RBF margin classifier on scaled features
+                    {% else %}Fast linear baseline classifier{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="hint">
+        Predictions in current session: <strong>{{ total_records }}</strong>.
+        <a href="/results">Open Results &amp; Data Explorer &rarr;</a>
+    </p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    Chart.defaults.color = '#cbd5e1';
+    Chart.defaults.borderColor = '#2d3642';
+
+    new Chart(document.getElementById('riskChart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+            datasets: [{
+                data: [{{ stats.low }}, {{ stats.medium }}, {{ stats.high }}],
+                backgroundColor: ['#22c55e', '#eab308', '#ef4444'],
+                borderWidth: 2,
+                borderColor: '#161b22'
+            }]
+        },
+        options: { cutout: '62%' }
+    });
+
+    const compData = {{ model_comparison | tojson }};
+    new Chart(document.getElementById('modelChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: compData.map(m => m.name),
+            datasets: [
+                { label: 'Test Accuracy (%)', data: compData.map(m => m.accuracy), backgroundColor: '#3b82f6', borderRadius: 6 },
+                { label: 'Weighted F1 (%)', data: compData.map(m => m.f1), backgroundColor: '#22c55e', borderRadius: 6 }
+            ]
+        },
+        options: { scales: { y: { beginAtZero: true, max: 100 } } }
+    });
+</script>
+{% endblock %}
